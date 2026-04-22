@@ -1,0 +1,44 @@
+name: Pickleball Reservation Bot
+
+on:
+  schedule:
+    - cron: '55 13 * * 0'
+    - cron: '55 14 * * 0'
+  workflow_dispatch:
+
+jobs:
+  reserve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium
+          playwright install-deps chromium
+
+      - name: Run reservation bot
+        env:
+          RMC_USERNAME: ${{ secrets.RMC_USERNAME }}
+          RMC_PASSWORD: ${{ secrets.RMC_PASSWORD }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          NOTIFY_PHONE_EMAIL: ${{ secrets.NOTIFY_PHONE_EMAIL }}
+        run: python reserve.py
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-${{ github.run_id }}
+          path: '*.png'
+          retention-days: 7
